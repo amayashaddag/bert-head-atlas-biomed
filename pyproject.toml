@@ -1,0 +1,16 @@
+[project]
+name = "bert-head-atlas-biomed"
+version = "0.1.0"
+description = "Information Theoretic and Causal Analysis of Head Specialization in General vs. Biomedical BERT Models"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "datasets<3.0.0",
+    "transformers>=5.14.1",
+    "torch>=2.13.0",
+    "bioc>=2.1",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+bert-head-atlas-biomed = "bert_head_atlas_biomed:main"
