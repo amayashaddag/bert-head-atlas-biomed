@@ -5,8 +5,8 @@ import datasets
 NCBI_DATASET = "bigbio/ncbi_disease"
 BC5CDR_DATASET = "bigbio/bc5cdr"
 
-NCBI_DATASET_PATH = "../../data/raw/ncbi"
-BC5CDR_DATASET_PATH = "../../data/raw/bc5cdr"
+NCBI_DATASET_PATH = "../../dataset/raw/ncbi"
+BC5CDR_DATASET_PATH = "../../dataset/raw/bc5cdr"
 
 #%% Downloading the datasets 
 

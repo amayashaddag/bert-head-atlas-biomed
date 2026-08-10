@@ -11,11 +11,11 @@ import dataset
 NCBI_PATH = dataset.NCBI_DATASET_PATH
 BC5CDR_PATH = dataset.BC5CDR_DATASET_PATH
 
-PROCESSED_BERT_NCBI_PATH = "../../data/processed/bert/ncbi"
-PROCESSED_BIO_NCBI_PATH = "../../data/processed/bio-bert/ncbi"
+PROCESSED_BERT_NCBI_PATH = "../../dataset/processed/bert/ncbi"
+PROCESSED_BIO_NCBI_PATH = "../../dataset/processed/bio-bert/ncbi"
 
-PROCESSED_BERT_BC5CDR_PATH = "../../data/processed/bert/bc5cdr"
-PROCESSED_BIO_BC5CDR_PATH = "../../data/processed/bio-bert/bc5cdr"
+PROCESSED_BERT_BC5CDR_PATH = "../../dataset/processed/bert/bc5cdr"
+PROCESSED_BIO_BC5CDR_PATH = "../../dataset/processed/bio-bert/bc5cdr"
 
 BERT_BASE_CHECKPOINT = "bert-base-uncased"
 BIO_BERT_CHECKPOINT = "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext"
