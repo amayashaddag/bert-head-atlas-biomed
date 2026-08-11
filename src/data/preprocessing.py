@@ -5,11 +5,12 @@ import transformers
 import rich
 import rich.pretty
 import pandas
+import os
 
-import dataset
+import src.data.dataset
 
-NCBI_PATH = dataset.NCBI_DATASET_PATH
-BC5CDR_PATH = dataset.BC5CDR_DATASET_PATH
+NCBI_PATH = src.data.dataset.NCBI_DATASET_PATH
+BC5CDR_PATH = src.data.dataset.BC5CDR_DATASET_PATH
 
 PROCESSED_DATA_PATH = "../../dataset/processed/"
 
@@ -24,18 +25,18 @@ bc5cdr = datasets.load_from_disk(BC5CDR_PATH)
 #%% Visualizing the datasets
 
 rich.print("NCBI Disease Dataset:")
-rich.pretty.pprint(ncbi["train"][0], max_length=10)
+rich.pretty.pprint(ncbi, max_length=10)
 
 rich.print("\nBC5CDR Dataset:")
-rich.pretty.pprint(bc5cdr["train"][0], max_length=10)
+rich.pretty.pprint(bc5cdr, max_length=10)
 
 #%% Function for processing the datasets
 
 def get_full_text_from_elt(elt, type):
     full_text = ""
-    if type == dataset.NCBI_DATASET: 
+    if type == src.data.dataset.NCBI_DATASET: 
         full_text = elt["title"] + "\n" + elt["abstract"]
-    elif type == dataset.BC5CDR_DATASET: 
+    elif type == src.data.dataset.BC5CDR_DATASET: 
         for p in elt["passages"]: 
             if full_text == "": 
                 full_text += p["text"]
@@ -45,13 +46,13 @@ def get_full_text_from_elt(elt, type):
 
 def get_entities_from_elt(elt, type): 
     entities = []
-    if type == dataset.NCBI_DATASET: 
+    if type == src.data.dataset.NCBI_DATASET: 
         for e in elt["mentions"]: 
             entities.append({
                 "offsets": e["offsets"],
                 "type": "Disease",
             })
-    elif type == dataset.BC5CDR_DATASET: 
+    elif type == src.data.dataset.BC5CDR_DATASET: 
         for p in elt["passages"]: 
             for e in p["entities"]: 
                 entities.append({
@@ -69,7 +70,7 @@ def process_dataset(data, type, tokenizer):
         "B-Disease": 3,
         "I-Disease": 4
     }
-    for (label, d) in data.items(): 
+    for (label, d) in data.items():
         tokenized_data[label] = []
         for elt in d: 
             full_text = get_full_text_from_elt(elt, type)
@@ -127,10 +128,10 @@ bio_bert_tokenizer = transformers.AutoTokenizer.from_pretrained(
 #%% Processing datasets
 
 processed_data = {
-    "bert_ncbi": process_dataset(ncbi, dataset.NCBI_DATASET, bert_tokenizer),
-    "bert_bc5cdr": process_dataset(bc5cdr, dataset.BC5CDR_DATASET, bert_tokenizer),
-    "bio_ncbi": process_dataset(ncbi, dataset.NCBI_DATASET, bio_bert_tokenizer),
-    "bio_bc5cdr": process_dataset(bc5cdr, dataset.BC5CDR_DATASET, bio_bert_tokenizer),
+    "bert_ncbi": process_dataset(ncbi, src.data.dataset.NCBI_DATASET, bert_tokenizer),
+    "bert_bc5cdr": process_dataset(bc5cdr, src.data.dataset.BC5CDR_DATASET, bert_tokenizer),
+    "bio_ncbi": process_dataset(ncbi, src.data.dataset.NCBI_DATASET, bio_bert_tokenizer),
+    "bio_bc5cdr": process_dataset(bc5cdr, src.data.dataset.BC5CDR_DATASET, bio_bert_tokenizer),
 }
 
 #%% Visualize BERT vs BioBERT tokenization
@@ -140,9 +141,15 @@ rich.pretty.pprint(processed_data["bio_ncbi"]["train"][0], max_length=10)
 
 #%% Saving processed datasets
 
-pd_processed_data = pandas.DataFrame(processed_data)
-ds_processed_data = datasets.Dataset.from_pandas(pd_processed_data)
+processed_dataset_dicts = {}
+for config_name, splits in processed_data.items():
+    dataset_splits = {}
+    for split_name, samples in splits.items():
+        dataset_splits[split_name] = datasets.Dataset.from_list(samples)
+    processed_dataset_dicts[config_name] = datasets.DatasetDict(dataset_splits)
 
-ds_processed_data.save_to_disk(PROCESSED_DATA_PATH)
+for config_name, ds_dict in processed_dataset_dicts.items():
+    save_path = os.path.join(PROCESSED_DATA_PATH, config_name)
+    ds_dict.save_to_disk(save_path)
 
 
