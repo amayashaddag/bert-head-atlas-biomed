@@ -4,18 +4,14 @@ import datasets
 import transformers
 import rich
 import rich.pretty
-import pickle
+import pandas
 
 import dataset
 
 NCBI_PATH = dataset.NCBI_DATASET_PATH
 BC5CDR_PATH = dataset.BC5CDR_DATASET_PATH
 
-PROCESSED_BERT_NCBI_PATH = "../../dataset/processed/bert/ncbi"
-PROCESSED_BIO_NCBI_PATH = "../../dataset/processed/bio-bert/ncbi"
-
-PROCESSED_BERT_BC5CDR_PATH = "../../dataset/processed/bert/bc5cdr"
-PROCESSED_BIO_BC5CDR_PATH = "../../dataset/processed/bio-bert/bc5cdr"
+PROCESSED_DATA_PATH = "../../dataset/processed/"
 
 BERT_BASE_CHECKPOINT = "bert-base-uncased"
 BIO_BERT_CHECKPOINT = "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext"
@@ -144,9 +140,9 @@ rich.pretty.pprint(processed_data["bio_ncbi"]["train"][0], max_length=10)
 
 #%% Saving processed datasets
 
-with open("tokenized_datasets.pkl", "wb") as f:
-    pickle.dump(processed_data, f)
+pd_processed_data = pandas.DataFrame(processed_data)
+ds_processed_data = datasets.Dataset.from_pandas(pd_processed_data)
 
-print("Saved successfully!")
+ds_processed_data.save_to_disk(PROCESSED_DATA_PATH)
 
 
