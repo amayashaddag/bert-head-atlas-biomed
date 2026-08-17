@@ -5,9 +5,11 @@ description = "Information Theoretic and Causal Analysis of Head Specialization 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "torch",
+    "torchvision",
+    "torchaudio",
     "datasets>=4.4.0",
     "transformers>=5.14.1",
-    "torch>=2.13.0",
     "bioc>=2.1",
     "rich>=15.0.0",
     "pandas>=3.0.5",
@@ -15,6 +17,7 @@ dependencies = [
     "evaluate>=0.4.6",
     "scikit-learn>=1.9.0",
     "matplotlib>=3.11.1",
+    "seqeval>=1.2.2",
 ]
 
 [build-system]
@@ -24,3 +27,14 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src"]
 
+# 1. Register PyTorch's official CUDA 11.8 index
+[[tool.uv.index]]
+name = "pytorch-cu118"
+url = "https://download.pytorch.org/whl/cu118"
+explicit = true
+
+# 2. Tell uv to route ONLY PyTorch packages to that index
+[tool.uv.sources]
+torch = { index = "pytorch-cu118" }
+torchvision = { index = "pytorch-cu118" }
+torchaudio = { index = "pytorch-cu118" }
