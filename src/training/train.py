@@ -262,6 +262,7 @@ evaluate_model(bert_model, bert_test, bert_col)
 inference_example(bert_model, bert_tok)
 
 #%% Fine-tune bioBERT model 
+
 bio_model, bio_tok, bio_col = load_model_from_checkpoint(BIO_BERT_CHECKPOINT)
 bio_train, bio_test, bio_val = create_data_loaders(bio_training_data, bio_col)
 bio_train_loss, bio_eval_loss, bio_num_epoch = fine_tune_model(bio_model, bio_train, bio_val)
@@ -278,16 +279,17 @@ BIO_DATASET_PRETRAINED = "../../pretrained/bio_data/"
 
 accelerator = Accelerator()
 
-unwrapped_bert = accelerator.unwrap_model(bert_model) if 'accelerator' in locals() else bert_model
-unwrapped_bio = accelerator.unwrap_model(bio_model) if 'accelerator' in locals() else bio_model
+#%% Saving the BERT model
 
+unwrapped_bert = accelerator.unwrap_model(bert_model) if 'accelerator' in locals() else bert_model
 unwrapped_bert.save_pretrained(BERT_MODEL_PRETRAINED_PATH)
 bert_tok.save_pretrained(BERT_MODEL_PRETRAINED_PATH)
+bert_training_data.save_to_disk(BERT_DATASET_PRETRAINED)
 
+
+#%% Saving bioBERT
+
+unwrapped_bio = accelerator.unwrap_model(bio_model) if 'accelerator' in locals() else bio_model
 unwrapped_bio.save_pretrained(BIO_MODEL_PRETRAINED_PATH)
 bio_tok.save_pretrained(BIO_MODEL_PRETRAINED_PATH)
-
-bert_training_data.save_to_disk(BERT_DATASET_PRETRAINED)
 bio_training_data.save_to_disk(BIO_DATASET_PRETRAINED)
-
-print("Models, tokenizers, and datasets successfully saved.")

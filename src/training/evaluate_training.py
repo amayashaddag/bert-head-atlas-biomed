@@ -46,8 +46,6 @@ bio_data = datasets.load_from_disk(BIO_DATASET_PRETRAINED)
 
 seqeval_metric = evaluate.load("seqeval")
 
-pprint("Models and datasets are imported")
-
 #%% Eval functions
 
 def test_data_loader(training_data, data_collator): 
