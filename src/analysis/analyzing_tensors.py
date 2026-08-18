@@ -65,9 +65,111 @@ def plot_focused_attention(att_tensor, tokens, layer=11, head=0, target_idx=0, w
 sample = inference_set[5]
 sample_id = sample["id"]
 pprint(sample, max_length=10)
-bert_tok = AutoTokenizer.from_pretrained(BERT_BASE_CHECKPOINT)
-tokens = bert_tok.convert_ids_to_tokens(sample["bert_input_ids"])
-att_tensor = torch.load(f"{TENSORS_PATH}/bert/{sample_id}.pt")
+bert_tok = AutoTokenizer.from_pretrained(BIO_BERT_CHECKPOINT)
+tokens = bert_tok.convert_ids_to_tokens(sample["bio_input_ids"])
+att_tensor = torch.load(f"{TENSORS_PATH}/bio/{sample_id}.pt")
 plot_focused_attention(att_tensor, tokens, layer=11, head=11, window_size=10)
 
-#%% 
+#%% Entropy functions
+
+def compute_entropy(att_tensor, att_mask):
+    att_mask = torch.tensor(att_mask)
+    mask_2d = att_mask.unsqueeze(0) * att_mask.unsqueeze(1)
+    att_masked = att_tensor * mask_2d.unsqueeze(0).unsqueeze(0)
+    sum_att = att_masked.sum(dim=-1, keepdim=True)
+    res_norm = att_masked / (sum_att + 1e-12)
+    log_prob = torch.zeros_like(res_norm)
+    nonzero_idx = res_norm > 0
+    log_prob[nonzero_idx] = torch.log(res_norm[nonzero_idx])
+    entropy_per_token = -torch.sum(res_norm * log_prob, dim=-1)
+    entropy_masked = entropy_per_token * att_mask.unsqueeze(0).unsqueeze(0)
+    num_valid_tokens = att_mask.sum()
+    mean_entropy = entropy_masked.sum(dim=-1) / num_valid_tokens
+    max_entropy = torch.log(num_valid_tokens)
+    normalized_entropy = mean_entropy / (max_entropy + 1e-12)
+    return normalized_entropy
+
+def extract_att_tensors(inference_set, model_name, start, end): 
+    att_tensors = []
+    for i in range(start, end): 
+        sample = inference_set[i]
+        sample_id = sample["id"]
+        att_tensor = torch.load(f"{TENSORS_PATH}/{model_name}/{sample_id}.pt")
+        att_tensors.append(att_tensor)
+    return att_tensors
+
+def compute_all_entropy(inference_set, model_name):
+    size = 533
+    parts = 20
+    rem = size
+    part_size = size // parts + 1
+    current = 0
+    tqdm_bar = tqdm(range(parts), desc=f"Computing entropy for {model_name.upper()} model")
+    entropy_res = []
+    for _ in tqdm_bar:
+        if rem <= 0: 
+            break
+        real_part_size = min(rem, part_size)
+        rem -= real_part_size
+        att_tensors = extract_att_tensors(
+            inference_set,
+            model_name, 
+            current, 
+            current + real_part_size
+        )
+        for i in range(len(att_tensors)): 
+            att_tensor = att_tensors[i]
+            att_mask = inference_set[current + i][f"{model_name}_attention_mask"]
+            entropy = compute_entropy(att_tensor, att_mask)
+            entropy_res.append(entropy)
+        current += real_part_size
+        tqdm_bar.set_postfix({"sample": current, "total": size})
+    return entropy_res
+    
+#%% Computing entropy for BERT
+
+bert_entropy_res = compute_all_entropy(inference_set, "bert")
+bert_entropy_res = torch.stack(bert_entropy_res)
+bert_entropy = torch.mean(bert_entropy_res, dim=0)  
+
+pprint(f"Entropie calculée pour le modèle BERT")
+pprint(bert_entropy, max_length=10)
+
+#%% Computing entropy for BIO
+
+bio_entropy_res = compute_all_entropy(inference_set, "bio")
+bio_entropy_res = torch.stack(bio_entropy_res)
+bio_entropy = torch.mean(bio_entropy_res, dim=0)  
+ 
+pprint(f"Entropie calculée pour le modèle BIO")
+pprint(bio_entropy, max_length=10)
+
+#%% Functions for plotting entropy heat maps
+
+def plot_entropy_heatmaps(bert_entr, bio_entr): 
+    bert_entr, bio_entr = bert_entr.cpu().numpy(), bio_entr.cpu().numpy()
+    _, axes = plt.subplots(1, 2, figsize=(14, 6))
+    sns.heatmap(
+        bert_entr,
+        ax=axes[0],
+        vmin=0,
+        vmax=1.0,
+        cmap="viridis",
+        xticklabels=[f"$L_{{{i}}}$" for i in range(12)],
+        yticklabels=[f"$H_{{{i}}}$" for i in range(12)],
+    )
+    sns.heatmap(
+        bio_entr,
+        ax=axes[1],
+        vmin=0,
+        vmax=1.0,
+        cmap="viridis",
+        xticklabels=[f"$L_{{{i}}}$" for i in range(12)],
+        yticklabels=[f"$H_{{{i}}}$" for i in range(12)],
+    )
+    axes[0].set_title("BERT")
+    axes[1].set_title("biomedBERT")
+    
+#%% Plotting the heat map 
+
+plot_entropy_heatmaps(bert_entropy, bio_entropy)
